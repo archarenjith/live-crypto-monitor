@@ -1,0 +1,73 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crypto Monitor Admin</title>
+<style>
+:root{--bg:#0f1218;--card:#181d27;--bd:#2a3140;--tx:#e6e9ef;--mut:#8b94a7;--g:#2ecc71;--r:#ff5c5c;--y:#f5b942;--b:#4da3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif}
+header{display:flex;gap:14px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--bd)}
+header h1{font-size:18px;margin:0 auto 0 0}a{color:var(--b)}
+main{padding:16px 18px;display:grid;gap:14px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;grid-column:span 2}.wide{grid-column:1/-1}.half{grid-column:span 3}
+.card h2{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.big{font-size:22px;font-weight:600}.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse}td,th{padding:4px 6px;border-bottom:1px solid var(--bd);text-align:left}.n{text-align:right}
+input,button{background:#0f1218;color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;font:inherit}
+button{cursor:pointer}button:hover{border-color:var(--b)}button.danger:hover{border-color:var(--r);color:var(--r)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.green{background:var(--g)}.red{background:var(--r)}.yellow{background:var(--y)}
+ul{margin:0;padding:0;list-style:none}li{padding:4px 0;border-bottom:1px solid var(--bd);color:var(--mut)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:900px){main{grid-template-columns:1fr}.card,.half{grid-column:1/-1}}
+</style></head><body>
+<header><h1>Crypto Monitor Admin <span id="live" class="mut" style="font-size:12px"></span></h1><a href="/">Back to monitor</a></header>
+<main>
+<div class="card"><h2>Server</h2><div class="big" id="up">-</div><div class="mut">uptime · <span id="tabs">0</span> browser tab(s) open</div></div>
+<div class="card"><h2>Newest tick</h2><div class="big" id="age">-</div><div class="mut">seconds ago · Kafka <span id="kf">-</span></div></div>
+<div class="card"><h2>Consumer lag</h2><div class="big" id="lag">-</div><div class="mut">messages behind Kafka</div></div>
+<div class="card half"><h2>Pipeline health</h2><table id="health"></table></div>
+<div class="card half"><h2>Settings</h2>
+<div class="row"><label class="mut">Spike threshold % (60s)</label><input id="sp" type="number" step="0.05" min="0.05" style="width:90px"><button id="spsave">Save</button><span id="spmsg" class="mut"></span></div>
+<h2 style="margin-top:18px">Event log</h2><ul id="events"></ul></div>
+<div class="card wide"><h2><span>Downtime <span class="mut" style="font-weight:400">· last 7 days</span></span></h2>
+<div id="outsum" class="row" style="gap:22px;margin-bottom:10px"></div>
+<table id="outages"></table></div>
+<div class="card wide"><h2><span>Alert log <span class="mut" id="acount" style="font-weight:400"></span></span>
+<span class="row"><a href="/api/admin/alerts.csv"><button>Download CSV</button></a><button class="danger" id="aclear">Clear log</button></span></h2>
+<table id="alerts"></table></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>(+n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+function dur(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+"h "+m+"m":m?m+"m "+(s%60)+"s":s+"s"}
+function renderOut(d){
+ const now=Date.now()/1000,cut=now-7*86400;
+ const rows=d.outages.filter(o=>o.end>=cut).map(o=>({name:o.name,start:o.start,end:o.end,dur:o.dur,open:false}));
+ d.open_outages.forEach(o=>rows.push({name:o.name,start:o.start,end:null,dur:now-o.start,open:true}));
+ rows.sort((a,b)=>b.start-a.start);
+ const tot={};rows.forEach(r=>{tot[r.name]=(tot[r.name]||0)+r.dur});
+ $("outsum").innerHTML=Object.keys(tot).length?Object.keys(tot).map(k=>`<div><div class="mut">${esc(k)}</div><b>${dur(Math.round(tot[k]))}</b></div>`).join(""):'<span class="mut">No downtime recorded</span>';
+ $("outages").innerHTML=rows.length?`<tr class="mut"><th>Part</th><th>Went down</th><th>Recovered</th><th class="n">Down for</th></tr>`+rows.slice(0,100).map(r=>`<tr><td>${esc(r.name)}</td><td>${new Date(r.start*1000).toLocaleString()}</td><td>${r.open?'<b style="color:var(--r)">ONGOING</b>':new Date(r.end*1000).toLocaleString()}</td><td class="n">${dur(Math.round(r.dur))}</td></tr>`).join(""):"";
+}
+let spInit=false;
+async function load(){
+ try{const r=await fetch("/api/admin/status");const d=await r.json();
+  $("live").textContent="● live";$("live").style.color="var(--g)";
+  $("up").textContent=dur(d.uptime);$("tabs").textContent=d.tabs;
+  $("age").textContent=d.newest_age==null?"-":d.newest_age;$("kf").textContent=d.kafka?"OK":"DOWN";
+  $("lag").textContent=d.lag;
+  $("health").innerHTML=d.health.map(x=>`<tr><td>${esc(x.name)}</td><td><span class="dot ${esc(x.color)}"></span>${esc(x.text)}</td><td class="n mut">${x.rate!=null?x.rate+" msg/s":""}</td></tr>`).join("");
+  $("events").innerHTML=d.events.length?d.events.map(e=>`<li>${esc(e)}</li>`).join(""):"<li>no events</li>";
+  if(!spInit){$("sp").value=d.spike_th;spInit=true}
+  $("acount").textContent="· "+d.alerts.length+" in the last 7 days (latest 200 shown)";
+  const cut=Date.now()/1000-7*86400,rows=d.alerts.filter(a=>a.ts>=cut);
+  $("alerts").innerHTML=rows.length?`<tr class="mut"><th>Time</th><th>Condition</th><th class="n">Fired at</th></tr>`+rows.map(a=>`<tr><td>${new Date(a.ts*1000).toLocaleString()}</td><td>${esc(a.coin)} ${esc(a.dir)} ${fmt(a.target)}</td><td class="n">${fmt(a.price)}</td></tr>`).join(""):`<tr><td class="mut">No alerts logged</td></tr>`;
+ renderOut(d);
+ }catch(e){$("live").textContent="● offline";$("live").style.color="var(--r)"}
+}
+$("spsave").onclick=async()=>{const v=+$("sp").value;if(!v)return;
+ await fetch("/api/admin/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({spike:v})});
+ $("spmsg").textContent="Saved";setTimeout(()=>$("spmsg").textContent="",2000);load()};
+$("aclear").onclick=async()=>{if(!confirm("Delete the whole alert log? This cannot be undone."))return;
+ await fetch("/api/admin/clear-alerts",{method:"POST"});load()};
+load();setInterval(load,3000);
+</script></body></html>

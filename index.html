@@ -1,0 +1,169 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crypto Monitor</title>
+<style>
+:root{--deep:#080a0e;--bg:#0d0f14;--panel:#14171e;--raised:#1d222b;--line:rgba(238,240,245,.09);--line-strong:rgba(238,240,245,.17);--tx:#f0f1ee;--secondary:#afb3bd;--mut:#7e8797;--accent:#d7a45e;--accent-ink:#1e160a;--g:#5ccf97;--r:#e87878;--y:#d7a45e;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 Aptos,"Segoe UI Variable","Segoe UI",ui-sans-serif,system-ui,sans-serif;letter-spacing:.005em}::selection{background:rgba(215,164,94,.35);color:#fff}::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2a303b;border:3px solid var(--bg);border-radius:10px}
+header{min-height:64px;display:flex;gap:24px;align-items:center;padding:10px 32px;background:var(--deep);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;min-width:218px}.brand h1{font-size:16px;line-height:1;margin:0;font-weight:600;letter-spacing:-.015em}.brand h1:before{content:"";display:inline-block;width:10px;height:10px;margin-right:10px;border:2px solid var(--accent);box-shadow:inset 0 0 0 2px var(--deep);vertical-align:-1px}.market-controls{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:1;min-width:0}.control-cluster{display:flex;align-items:end;gap:8px;margin-right:4px;padding:0 16px 0 0;border-right:1px solid var(--line)}.control-cluster:last-of-type{border-right:0;margin-right:0;padding:0}#link{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:0;font-size:12px!important;white-space:nowrap}header label{display:grid;gap:4px;color:var(--mut);font-size:12px;line-height:1.1}header label:focus-within{color:var(--secondary)}button.quiet{background:transparent;color:var(--secondary)}button.quiet:hover{background:var(--raised);color:var(--tx)}
+input,select,button{min-height:32px;background:var(--raised);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;line-height:1.2;transition:background-color 160ms var(--ease),border-color 160ms var(--ease),color 160ms var(--ease),transform 160ms var(--ease)}input[type=number]{width:76px}select{max-width:145px}button{cursor:pointer;font-weight:500}button:hover{background:#272d38;border-color:var(--line-strong)}button:active{transform:scale(.98)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-color:transparent}
+#banner{display:none;background:#3a2324;color:#ffe9e9;padding:8px 32px;font-size:13px;font-weight:500}#note{display:none;background:#31291c;color:#f2ddb1;padding:8px 32px;font-size:13px}
+main{max-width:1600px;margin:0 auto;padding:32px;display:grid;gap:24px;grid-template-columns:repeat(6,minmax(0,1fr))}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}.card h2{margin:0 0 16px;font-size:13px;line-height:20px;font-weight:500;color:var(--secondary);letter-spacing:.01em;display:flex;align-items:center;justify-content:space-between;gap:16px}.avg{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:28px;line-height:1;font-weight:500;letter-spacing:-.04em;color:var(--tx)}.wide{grid-column:1/-1}
+table{width:100%;border-collapse:collapse}td{padding:10px 6px;border-bottom:1px solid var(--line);font-size:13px}tr:last-child td{border-bottom:0}.n{text-align:right;font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.age{color:var(--mut)}.lo{color:var(--g);font-size:11px;font-weight:500}.hi{color:var(--y);font-size:11px;font-weight:500}tr.up{animation:upflash 800ms var(--ease)}tr.dn{animation:downflash 800ms var(--ease)}@keyframes upflash{from{background:rgba(92,207,151,.13)}to{background:transparent}}@keyframes downflash{from{background:rgba(232,120,120,.13)}to{background:transparent}}
+.verdict{margin-top:16px;padding:10px 12px;border-radius:8px;background:var(--raised);font-size:12px;line-height:18px}.ok{color:var(--g)}.no{color:var(--secondary)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px;vertical-align:1px}.green{background:var(--g)}.red{background:var(--r)}.yellow{background:var(--y)}
+.chartbox{height:336px}ul{margin:0;padding:0;list-style:none}li{padding:10px 0;border-bottom:1px solid var(--line);color:var(--secondary)}li.fired{text-decoration:line-through;opacity:.6}.row{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-bottom:16px}.row>b{font-size:14px;font-weight:500;color:var(--tx)}.row select{min-width:70px}
+#cards .card{grid-column:span 3;min-height:252px}.third{grid-column:span 3}.alerts{background:#16191f}.alerts h2{font-size:16px;color:var(--tx);margin-bottom:20px}.alertform select,.alertform input{min-height:40px;padding:9px 11px}button.primary{min-height:40px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;padding:9px 16px}button.primary:hover{background:#ebbd7c;border-color:#ebbd7c}#alist{display:flex;flex-wrap:wrap;gap:8px}#alist li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 6px 6px 10px;background:var(--raised);color:var(--tx);font-size:12px;line-height:16px}#alist li button{min-height:22px;padding:2px 6px;border-radius:4px;background:transparent;color:var(--mut)}#alist li.fired{color:var(--mut)}
+#insstats>div{min-width:116px;padding-right:18px;border-right:1px solid var(--line)}#insstats>div:last-child{border-right:0}.card canvas{max-width:100%}@media(max-width:1120px){header{padding:14px 24px;align-items:flex-start}.market-controls{justify-content:flex-start;flex-wrap:wrap}.control-cluster{padding-right:10px}.third{grid-column:span 3}}@media(max-width:680px){header{padding:14px 16px;display:block}.brand{margin-bottom:16px}.market-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.control-cluster{display:contents}header label{min-width:0}header input,header select{width:100%;max-width:none}.market-controls button{grid-column:1/-1}main{padding:16px;grid-template-columns:1fr;gap:16px}.card{padding:16px;border-radius:12px}#cards .card,.third{grid-column:1/-1;min-height:0}.alerts h2{align-items:flex-start;flex-direction:column;gap:4px}.alerts h2 .age{font-size:12px!important}.chartbox{height:260px}.row{align-items:stretch}.row>b{width:100%;margin-bottom:4px}.row select,.row input,.row button{flex:1;min-width:0}#insstats{gap:12px!important}#insstats>div{min-width:calc(50% - 12px);padding-right:0;border-right:0}}
+</style></head><body>
+<header>
+<div class="brand"><h1>Crypto Monitor</h1><span id="link" style="color:var(--mut)"></span></div>
+<div class="market-controls"><div class="control-cluster"><label>Fee per side % <input id="fee" type="number" step="0.01" min="0" value="0.10"></label><label>Spike threshold % <input id="spike" type="number" step="0.05" min="0.05" value="0.30"></label></div><div class="control-cluster"><label>Gold unit <select id="gu"><option value="oz">per oz</option><option value="g">per gram</option><option value="pavan">per pavan (8 g)</option></select></label><label>Currency <select id="gc"><option value="USD">USD</option><option value="INR">INR</option></select></label><label>USD/INR <input id="gr" type="number" step="0.01" min="0" placeholder="rate"></label><label>Purity <select id="gp"><option value="1">24K</option><option value="0.916">22K</option></select></label></div><button id="snd" class="quiet">Enable sound</button></div>
+</header>
+<div id="banner"></div><div id="note">Rebuilding the last hour from Kafka... values will settle in a few seconds.</div>
+<main>
+<div class="card wide alerts"><h2><span>Watch levels</span><span class="age" style="font-weight:400;font-size:12px">Alert when a tracked price crosses your level (PAXG uses USD per oz)</span></h2>
+<div class="row alertform"><select id="ac"><option>BTC</option><option>PAXG</option></select>
+<select id="ad"><option value="above">above</option><option value="below">below</option></select>
+<input id="ap" type="number" step="any" placeholder="target price"><button id="aadd" class="primary">Add alert</button></div>
+<ul id="alist"></ul></div>
+<div id="cards" style="display:contents"></div>
+<div class="card wide">
+<div class="row"><b style="margin-right:auto">Market tape <span id="chartunit" class="age" style="font-weight:400"></span></b>
+<select id="coin"><option>BTC</option><option>PAXG</option></select>
+<select id="win"><option value="300">5m</option><option value="900" selected>15m</option><option value="3600">1h</option><option value="14400">4h</option></select></div>
+<div class="chartbox"><canvas id="chart"></canvas></div></div>
+<div class="card wide"><h2><span>Alert insights <span id="inscount" class="age" style="font-weight:400"></span></span><button id="instoggle">Show insights &#9662;</button></h2>
+<div id="insbody" style="display:none">
+<div class="row"><select id="insrange"><option value="1">Today</option><option value="7">Last 7 days</option></select></div>
+<div id="insstats" style="display:flex;gap:22px;flex-wrap:wrap;margin-bottom:10px"></div>
+<div style="height:170px"><canvas id="inschart"></canvas></div>
+<table id="instable" style="margin-top:10px"></table></div></div>
+<div class="card third"><h2>Recent spikes</h2><ul id="spikes"></ul></div>
+<div class="card third"><h2>Event log</h2><ul id="events"></ul></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const EX=["binance","coinbase","kraken"],COINS=["BTC","PAXG"],COL={binance:"#d7a45e",coinbase:"#aeb4bf",kraken:"#5ccf97"};
+const $=id=>document.getElementById(id);
+let snap=null,ws=null,linkUp=false,ac=null,prev={},prevRed={};
+let alerts=[];try{alerts=JSON.parse(localStorage.alerts||"[]")}catch(e){}
+$("fee").value=localStorage.fee||"0.10";
+$("snd").onclick=()=>{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();$("snd").textContent="Sound on";beep()};
+function beep(){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=880;g.gain.value=.1;o.start();o.stop(ac.currentTime+.3)}catch(e){}}
+const fmt=n=>n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+$("fee").onchange=()=>{localStorage.fee=$("fee").value;render()};
+$("spike").onchange=()=>{if(ws&&ws.readyState==1)ws.send(JSON.stringify({spike:+$("spike").value}))};
+
+const OZ=31.1034768;
+function gconv(v){const u=$("gu").value,r=+$("gr").value,inr=$("gc").value=="INR"&&r>0;
+ let x=v*(+$("gp").value);if(u=="g")x=x/OZ;if(u=="pavan")x=x/OZ*8;if(inr)x*=r;return x}
+function glabel(){const u=$("gu").value,wantInr=$("gc").value=="INR",inr=wantInr&&+$("gr").value>0;
+ const base=(inr?"INR":"USD")+" per "+(u=="oz"?"oz":u=="g"?"gram":"pavan (8 g)")+" · "+(+$("gp").value==1?"24K":"22K");
+ return wantInr&&!inr?base+" (type the USD/INR rate for rupees)":base}
+const pf=(c,v)=>c=="PAXG"?fmt(gconv(v)):fmt(v);
+for(const id of ["gu","gc","gr","gp"]){const el=$(id);
+ try{if(localStorage["g_"+id])el.value=localStorage["g_"+id]}catch(e){}
+ el.onchange=el.oninput=()=>{try{localStorage["g_"+id]=el.value}catch(e){}render();loadChart()}}
+function connect(){
+ ws=new WebSocket("ws://"+location.host+"/ws");
+ ws.onopen=()=>{linkUp=true;$("spike").dispatchEvent(new Event("change"))};
+ ws.onmessage=e=>{snap=JSON.parse(e.data);render()};
+ ws.onclose=()=>{linkUp=false;render();setTimeout(connect,2000)};
+}
+function freshOf(c){const px=(snap&&snap.prices[c])||{};const f=EX.filter(e=>px[e]&&px[e].age<(c=="PAXG"?180:30));return{px,f}}
+function avgOf(c){const{px,f}=freshOf(c);return f.length?f.reduce((s,e)=>s+px[e].p,0)/f.length:null}
+
+function render(){
+ $("link").textContent=linkUp?"● connected":"● disconnected";$("link").style.color=linkUp?"var(--g)":"var(--r)";
+ if(!snap)return;
+ $("note").style.display=snap.replay?"block":"none";
+ const fee=+$("fee").value||0;let h="";
+ for(const c of COINS){
+  const{px,f}=freshOf(c);let lo=null,hi=null;
+  if(f.length>1){lo=f.reduce((a,b)=>px[a].p<=px[b].p?a:b);hi=f.reduce((a,b)=>px[a].p>=px[b].p?a:b)}
+  const a=avgOf(c);
+  h+=`<div class="card"><h2><span>${c}${c=="PAXG"?` <small class="age" style="font-weight:400">${glabel()}</small>`:""}</span><span class="avg">${a?pf(c,a):"-"}</span></h2><table>`;
+  for(const e of EX){
+   if(px[e]){const k=c+e,pr=prev[k],p=px[e].p;const cls=pr===undefined||pr===p?"":(p>pr?"up":"dn");prev[k]=p;
+    h+=`<tr class="${cls}"><td>${e}</td><td class="n">${pf(c,p)}</td><td class="age">${px[e].age.toFixed(0)}s</td><td>${e===lo?'<b class="lo">LOWEST</b>':e===hi?'<b class="hi">HIGHEST</b>':""}</td></tr>`}
+   else h+=`<tr><td>${e}</td><td colspan="3" class="age">no data</td></tr>`}
+  h+="</table>";
+  if(lo&&hi){const gap=(px[hi].p-px[lo].p)/px[lo].p*100,need=fee*2;
+   h+=gap>need?`<div class="verdict ok">Arbitrage: buy ${lo}, sell ${hi}. Gap ${gap.toFixed(3)}% beats fees (${need.toFixed(2)}%)</div>`
+    :`<div class="verdict no">No edge: gap ${gap.toFixed(3)}% vs fees ${need.toFixed(2)}%</div>`}
+  else h+=`<div class="verdict no">Waiting for 2+ fresh exchanges</div>`;
+  h+="</div>";
+ }
+ $("cards").innerHTML=h;
+
+ const hl=[{name:"server link",color:linkUp?"green":"red",text:linkUp?"OK":"DOWN",rate:null},...snap.health];
+ const _healthRows=hl.map(x=>`<tr><td>${x.name}</td><td><span class="dot ${x.color}"></span>${x.text}</td><td class="n age">${x.rate!=null?x.rate+" msg/s":""}</td></tr>`).join("");
+ const reds=hl.filter(x=>x.color=="red").map(x=>x.name);
+ let newRed=false;for(const n of reds){if(!prevRed[n])newRed=true}
+ prevRed={};reds.forEach(n=>prevRed[n]=1);
+ $("banner").style.display=reds.length?"block":"none";$("banner").textContent="DOWN: "+reds.join(", ");
+ if(newRed)beep();
+
+ $("spikes").innerHTML=snap.spikes.length?snap.spikes.map(s=>`<li>${s.t}  ${s.sym} on ${s.ex}  <b style="color:${s.ch>0?"var(--g)":"var(--r)"}">${s.ch>0?"+":""}${s.ch}%</b> in 60s</li>`).join(""):"<li>none yet</li>";
+ $("events").innerHTML=snap.events.length?snap.events.map(s=>`<li>${s}</li>`).join(""):"<li>no events</li>";
+ checkAlerts();
+}
+
+function saveAlerts(){try{localStorage.alerts=JSON.stringify(alerts)}catch(e){}drawAlerts()}
+function drawAlerts(){
+ $("alist").innerHTML=alerts.length?alerts.map((a,i)=>`<li class="${a.fired?"fired":""}">${a.coin} ${a.dir} ${fmt(a.price)} <button onclick="alerts.splice(${i},1);saveAlerts()">x</button></li>`).join(""):"<li>no alerts set</li>";
+}
+$("aadd").onclick=()=>{const p=+$("ap").value;if(!p)return;alerts.push({coin:$("ac").value,dir:$("ad").value,price:p,fired:false});$("ap").value="";saveAlerts()};
+function checkAlerts(){
+ let ch=false;
+ for(const a of alerts){if(a.fired)continue;const v=avgOf(a.coin);if(v==null)continue;
+  if((a.dir=="above"&&v>=a.price)||(a.dir=="below"&&v<=a.price)){a.fired=true;ch=true;logFired(a,v);
+   $("banner").style.display="block";$("banner").style.background="var(--accent)";$("banner").textContent="ALERT: "+a.coin+" is "+a.dir+" "+fmt(a.price)+" (now "+fmt(v)+")";beep();
+   setTimeout(()=>{$("banner").style.background=""},10000)}}
+ if(ch)saveAlerts();
+}
+drawAlerts();
+
+function logFired(a,v){
+ try{fetch("/api/alert-fired",{method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({coin:a.coin,dir:a.dir,target:a.price,price:v})}).then(()=>setTimeout(loadIns,500)).catch(()=>{})}catch(e){}
+}
+let insChart=null,insAll=[];
+async function loadIns(){
+ try{const r=await fetch("/api/alert-history");insAll=await r.json();renderIns()}catch(e){}
+}
+function renderIns(){
+ const d0=new Date();d0.setHours(0,0,0,0);const today=$("insrange").value=="1";
+ const rows=(today?insAll.filter(x=>x.ts>=d0.getTime()/1000):insAll).slice().sort((a,b)=>a.ts-b.ts);
+ const hrs=Array(24).fill(0);rows.forEach(x=>hrs[new Date(x.ts*1000).getHours()]++);
+ const tm=t=>new Date(t*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+ const dt=t=>today?tm(t):new Date(t*1000).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+ const n=rows.length,mx=Math.max(...hrs),busy=n?hrs.indexOf(mx):-1;
+ const byc={};rows.forEach(x=>byc[x.coin]=(byc[x.coin]||0)+1);
+ const gap=n>1?((rows[n-1].ts-rows[0].ts)/(n-1)/60).toFixed(1)+" min":"-";
+ $("inscount").textContent="· "+n+(today?" today":" in 7 days");const st=(k,v)=>`<div><div class="age">${k}</div><b>${v}</b></div>`;
+ $("insstats").innerHTML=st("Alerts fired",n)+st("By coin",Object.keys(byc).map(c=>c+": "+byc[c]).join(", ")||"-")
+  +st("Busiest hour",busy>=0?busy+":00 - "+(busy+1)+":00 ("+mx+")":"-")
+  +st("First",n?dt(rows[0].ts):"-")+st("Last",n?dt(rows[n-1].ts):"-")+st("Avg gap",gap);
+ $("instable").innerHTML=n?rows.slice(-10).reverse().map(x=>{
+  const over=(x.price-x.target)/x.target*100;
+  return `<tr><td>${dt(x.ts)}</td><td>${x.coin} ${x.dir} ${fmt(x.target)}</td><td class="n">fired at ${fmt(x.price)}</td><td class="n age">${over>0?"+":""}${over.toFixed(3)}% past target</td></tr>`}).join("")
+  :`<tr><td class="age">No alerts fired in this range yet</td></tr>`;
+ if(!insChart){insChart=new Chart($("inschart"),{type:"bar",data:{labels:hrs.map((_,i)=>i+":00"),datasets:[{label:"Alerts per hour",data:hrs,backgroundColor:"#4da3ff"}]},
+  options:{animation:false,maintainAspectRatio:false,scales:{x:{ticks:{color:"#8b94a7"},grid:{color:"#2a3140"}},y:{beginAtZero:true,ticks:{color:"#8b94a7",precision:0},grid:{color:"#2a3140"}}},plugins:{legend:{labels:{color:"#e6e9ef"}}}}})}
+ else{insChart.data.datasets[0].data=hrs;insChart.update("none")}
+}
+$("insrange").onchange=renderIns;
+$("instoggle").onclick=()=>{const b=$("insbody"),open=b.style.display=="none";b.style.display=open?"block":"none";$("instoggle").innerHTML=open?"Hide insights &#9652;":"Show insights &#9662;";if(open){renderIns();if(insChart)insChart.resize()}};
+const chart=new Chart($("chart"),{type:"line",data:{datasets:[]},options:{animation:false,parsing:false,maintainAspectRatio:false,
+ scales:{x:{type:"linear",ticks:{color:"#8b94a7",maxTicksLimit:8,callback:v=>new Date(v*1000).toLocaleTimeString()},grid:{color:"#2a3140"}},
+ y:{ticks:{color:"#8b94a7"},grid:{color:"#2a3140"}}},plugins:{legend:{labels:{color:"#e6e9ef"}}},elements:{point:{radius:0},line:{borderWidth:1.5}}}});
+async function loadChart(){
+ try{const coin=$("coin").value;const r=await fetch(`/api/history?coin=${coin}&window=${$("win").value}`);const d=await r.json();
+  const cv=y=>coin=="PAXG"?gconv(y):y;
+  $("chartunit").textContent=coin=="PAXG"?"· "+glabel():"· USD";
+  chart.data.datasets=EX.map(e=>({label:e,borderColor:COL[e],data:(d[e]||[]).map(p=>({x:p[0],y:cv(p[1])}))}));chart.update("none")}catch(e){}
+}
+$("coin").onchange=loadChart;$("win").onchange=loadChart;
+setInterval(loadChart,3000);loadChart();setInterval(loadIns,30000);loadIns();connect();
+</script></body></html>
