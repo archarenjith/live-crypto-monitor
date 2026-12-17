@@ -220,9 +220,41 @@ async def pusher():
             print("pusher error:", e)
         await asyncio.sleep(1)
 
+import urllib.request
+FXF = os.path.join(HERE, "fx_cache.json")
+FX = {"inr": None, "aed": 3.6725, "ts": 0}
+try:
+    with open(FXF) as _f:
+        FX.update(json.load(_f))
+except Exception:
+    pass
+
+def _fetch_fx():
+    with urllib.request.urlopen("https://open.er-api.com/v6/latest/USD", timeout=8) as r:
+        d = json.loads(r.read())
+    if d.get("result") != "success":
+        raise ValueError("bad response")
+    return float(d["rates"]["INR"]), float(d["rates"].get("AED", 3.6725))
+
+async def fx_loop():
+    while True:
+        wait = 3600
+        try:
+            rate, aed = await asyncio.to_thread(_fetch_fx)
+            first = FX["inr"] is None
+            FX["inr"], FX["aed"], FX["ts"] = rate, aed, time.time()
+            with open(FXF, "w") as f:
+                json.dump(FX, f)
+            if first:
+                log("USD/INR rate loaded: %.2f" % rate)
+        except Exception as e:
+            log("USD/INR fetch failed, using saved rate")
+            wait = 300
+        await asyncio.sleep(wait)
+
 @asynccontextmanager
 async def life(app):
-    tasks = [asyncio.create_task(f()) for f in (consume, lagcheck, pusher)]
+    tasks = [asyncio.create_task(f()) for f in (consume, lagcheck, pusher, fx_loop)]
     yield
     for t in tasks:
         t.cancel()
@@ -340,6 +372,10 @@ async def admin_clear(_=Depends(admin_auth)):
     open(ALOG, "w").close()
     log("admin cleared the alert log")
     return {"ok": True}
+
+@app.get("/api/fx")
+async def get_fx():
+    return FX
 
 @app.websocket("/ws")
 async def ws(w: WebSocket):

@@ -14,10 +14,14 @@ table{width:100%;border-collapse:collapse}td{padding:10px 6px;border-bottom:1px 
 .chartbox{height:336px}ul{margin:0;padding:0;list-style:none}li{padding:10px 0;border-bottom:1px solid var(--line);color:var(--secondary)}li.fired{text-decoration:line-through;opacity:.6}.row{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-bottom:16px}.row>b{font-size:14px;font-weight:500;color:var(--tx)}.row select{min-width:70px}
 #cards .card{grid-column:span 3;min-height:252px}.third{grid-column:span 3}.alerts{background:#16191f}.alerts h2{font-size:16px;color:var(--tx);margin-bottom:20px}.alertform select,.alertform input{min-height:40px;padding:9px 11px}button.primary{min-height:40px;background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;padding:9px 16px}button.primary:hover{background:#ebbd7c;border-color:#ebbd7c}#alist{display:flex;flex-wrap:wrap;gap:8px}#alist li{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 6px 6px 10px;background:var(--raised);color:var(--tx);font-size:12px;line-height:16px}#alist li button{min-height:22px;padding:2px 6px;border-radius:4px;background:transparent;color:var(--mut)}#alist li.fired{color:var(--mut)}
 #insstats>div{min-width:116px;padding-right:18px;border-right:1px solid var(--line)}#insstats>div:last-child{border-right:0}.card canvas{max-width:100%}@media(max-width:1120px){header{padding:14px 24px;align-items:flex-start}.market-controls{justify-content:flex-start;flex-wrap:wrap}.control-cluster{padding-right:10px}.third{grid-column:span 3}}@media(max-width:680px){header{padding:14px 16px;display:block}.brand{margin-bottom:16px}.market-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.control-cluster{display:contents}header label{min-width:0}header input,header select{width:100%;max-width:none}.market-controls button{grid-column:1/-1}main{padding:16px;grid-template-columns:1fr;gap:16px}.card{padding:16px;border-radius:12px}#cards .card,.third{grid-column:1/-1;min-height:0}.alerts h2{align-items:flex-start;flex-direction:column;gap:4px}.alerts h2 .age{font-size:12px!important}.chartbox{height:260px}.row{align-items:stretch}.row>b{width:100%;margin-bottom:4px}.row select,.row input,.row button{flex:1;min-width:0}#insstats{gap:12px!important}#insstats>div{min-width:calc(50% - 12px);padding-right:0;border-right:0}}
+
+input[type=checkbox]{width:15px;height:15px;padding:0;margin:0 4px 0 0;vertical-align:middle;accent-color:#4da3ff}
+label:has(#gauto){display:inline-flex;align-items:center;white-space:nowrap;align-self:flex-end;padding-bottom:6px}
+#gr{width:84px}
 </style></head><body>
 <header>
 <div class="brand"><h1>Crypto Monitor</h1><span id="link" style="color:var(--mut)"></span></div>
-<div class="market-controls"><div class="control-cluster"><label>Fee per side % <input id="fee" type="number" step="0.01" min="0" value="0.10"></label><label>Spike threshold % <input id="spike" type="number" step="0.05" min="0.05" value="0.30"></label></div><div class="control-cluster"><label>Gold unit <select id="gu"><option value="oz">per oz</option><option value="g">per gram</option><option value="pavan">per pavan (8 g)</option></select></label><label>Currency <select id="gc"><option value="USD">USD</option><option value="INR">INR</option></select></label><label>USD/INR <input id="gr" type="number" step="0.01" min="0" placeholder="rate"></label><label>Purity <select id="gp"><option value="1">24K</option><option value="0.916">22K</option></select></label></div><button id="snd" class="quiet">Enable sound</button></div>
+<div class="market-controls"><div class="control-cluster"><label>Fee per side % <input id="fee" type="number" step="0.01" min="0" value="0.10"></label><label>Spike threshold % <input id="spike" type="number" step="0.05" min="0.05" value="0.30"></label></div><div class="control-cluster"><label>Gold unit <select id="gu"><option value="oz">per oz</option><option value="g">per gram</option><option value="pavan">per pavan (8 g)</option></select></label><label>Currency <select id="gc"><option value="USD">USD</option><option value="INR">INR</option><option value="AED">AED (dirham)</option></select></label><label><span id="rlab">Rate per USD</span> <input id="gr" type="number" step="0.01" min="0" placeholder="rate"> <label title="Fill the rate automatically"><input id="gauto" type="checkbox" checked> auto</label></label><label>Purity <select id="gp"><option value="1">24K</option><option value="0.916">22K</option></select></label></div><button id="snd" class="quiet">Enable sound</button></div>
 </header>
 <div id="banner"></div><div id="note">Rebuilding the last hour from Kafka... values will settle in a few seconds.</div>
 <main>
@@ -55,11 +59,11 @@ $("fee").onchange=()=>{localStorage.fee=$("fee").value;render()};
 $("spike").onchange=()=>{if(ws&&ws.readyState==1)ws.send(JSON.stringify({spike:+$("spike").value}))};
 
 const OZ=31.1034768;
-function gconv(v){const u=$("gu").value,r=+$("gr").value,inr=$("gc").value=="INR"&&r>0;
+function gconv(v){const u=$("gu").value,r=+$("gr").value,inr=$("gc").value!="USD"&&r>0;
  let x=v*(+$("gp").value);if(u=="g")x=x/OZ;if(u=="pavan")x=x/OZ*8;if(inr)x*=r;return x}
-function glabel(){const u=$("gu").value,wantInr=$("gc").value=="INR",inr=wantInr&&+$("gr").value>0;
- const base=(inr?"INR":"USD")+" per "+(u=="oz"?"oz":u=="g"?"gram":"pavan (8 g)")+" · "+(+$("gp").value==1?"24K":"22K");
- return wantInr&&!inr?base+" (type the USD/INR rate for rupees)":base}
+function glabel(){const u=$("gu").value,wantInr=$("gc").value!="USD",inr=wantInr&&+$("gr").value>0;
+ const base=(inr?$("gc").value:"USD")+" per "+(u=="oz"?"oz":u=="g"?"gram":"pavan (8 g)")+" · "+(+$("gp").value==1?"24K":"22K");
+ return wantInr&&!inr?base+" (type the USD/"+$("gc").value+" rate)":base}
 const pf=(c,v)=>c=="PAXG"?fmt(gconv(v)):fmt(v);
 for(const id of ["gu","gc","gr","gp"]){const el=$(id);
  try{if(localStorage["g_"+id])el.value=localStorage["g_"+id]}catch(e){}
@@ -166,4 +170,21 @@ async function loadChart(){
 }
 $("coin").onchange=loadChart;$("win").onchange=loadChart;
 setInterval(loadChart,3000);loadChart();setInterval(loadIns,30000);loadIns();connect();
+
+try{if(localStorage.g_auto==="0")$("gauto").checked=false}catch(e){}
+$("gauto").onchange=()=>{try{localStorage.g_auto=$("gauto").checked?"1":"0"}catch(e){}loadFx()};
+$("gr").addEventListener("input",()=>{if($("gauto").checked){$("gauto").checked=false;try{localStorage.g_auto="0"}catch(e){}}});
+async function loadFx(){
+ if(!$("gauto").checked)return;
+ try{const r=await fetch("/api/fx");const d=await r.json();
+  const cur=$("gc").value,rt=cur=="INR"?d.inr:cur=="AED"?d.aed:null;if(rt){$("gr").value=rt.toFixed(cur=="AED"?4:2);try{localStorage.g_gr=$("gr").value}catch(e){}
+   $("gr").title="Auto rate, updated "+new Date(d.ts*1000).toLocaleString();
+   if(typeof render=="function")render();if(typeof loadChart=="function")loadChart()}}catch(e){}
+}
+loadFx();setInterval(loadFx,600000);
+
+$("gc").addEventListener("change",()=>{if($("gauto").checked)loadFx()});
+
+function setRlab(){$("rlab").textContent=$("gc").value+" per 1 USD"}
+$("gc").addEventListener("change",setRlab);setRlab();
 </script></body></html>
